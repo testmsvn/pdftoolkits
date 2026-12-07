@@ -140,3 +140,8 @@ dialog { width: min(420px, calc(100% - 30px)); padding: 0; border: 0; border-rad
   .tool-number svg { width: 27px; height: 27px; }
   .topbar-right { gap: 7px; }
 }
+
+.icon-blue { color: #347bd7 !important; }
+.sidebar { overflow-y: auto; }
+.nav-item:disabled, .language-toggle button:disabled { cursor: wait; opacity: .65; }
+.sidebar-bottom { padding-top: 18px; }

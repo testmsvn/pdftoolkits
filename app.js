@@ -58,6 +58,12 @@
     }
   };
 
+  for (const locale of ['vi', 'en']) {
+    const extra = DocumentTools.translations[locale];
+    Object.assign(copy[locale].tools, extra.tools);
+    for (const [key, value] of Object.entries(extra)) if (key !== 'tools') copy[locale][key] = value;
+  }
+
   let language = localStorage.getItem("pdftoolkit-language") === "en" ? "en" : "vi";
   const t = (key, ...args) => {
     const value = copy[language][key];
@@ -73,7 +79,7 @@
       epub: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3.5h11l6 6v18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 7 27.5v-22A2 2 0 0 1 8 3.5Z"/><path d="M18.5 4v6h6M11 16h10M11 20h10M11 24h6"/><path d="M22 15v2m0 3v2"/></svg>',
       ocr: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3.5h11l6 6v18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 7 27.5v-22A2 2 0 0 1 8 3.5Z"/><path d="M18.5 4v6h6M11 16h6m-6 4h5"/><path d="m20 22 2-5 2 5m-3.3-1.5h2.6"/></svg>'
     };
-    return icons[tool];
+    return icons[tool] || DocumentTools.icons[tool];
   };
 
   let activeTool = "extract";
@@ -91,7 +97,8 @@
   }
 
   function setTool(tool) {
-    if (!copy[language].tools[tool]) return;
+    if (busy || !copy[language].tools[tool]) return;
+    previewToken++;
     activeTool = tool;
     files = [];
     selectedPages = new Set();
@@ -103,8 +110,11 @@
     elements.toolTitle.textContent = toolText(tool, 1);
     elements.toolDescription.textContent = toolText(tool, 2);
     elements.fileInput.multiple = tool === "merge";
+    elements.fileInput.accept = tool === 'wordpdf' ? '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf,.pdf';
+    elements.dropzone.setAttribute('aria-label', t(tool === 'wordpdf' ? 'chooseWord' : 'chooseOrDrop'));
+    document.querySelector('.pdf-chip').textContent = tool === 'wordpdf' ? 'DOCX' : 'PDF';
     elements.fileInput.value = "";
-    elements.dropTitle.textContent = tool === "merge" ? t("dropMany") : t("dropOne");
+    elements.dropTitle.textContent = tool === "wordpdf" ? t("dropWord") : tool === "merge" ? t("dropMany") : t("dropOne");
     elements.preview.hidden = true;
     elements.fileList.hidden = true;
     elements.options.hidden = true;
@@ -119,7 +129,7 @@
   }
 
   function toolColorClass(tool) {
-    return { extract: "icon-green", merge: "icon-violet", compress: "icon-red", delete: "icon-pink", epub: "icon-purple", ocr: "icon-leaf" }[tool];
+    return { extract: "icon-green", merge: "icon-violet", compress: "icon-red", delete: "icon-pink", epub: "icon-purple", ocr: "icon-leaf", pdfword: "icon-blue", wordpdf: "icon-red", unlock: "icon-violet" }[tool];
   }
 
   function applyLanguage() {
@@ -134,16 +144,18 @@
     });
     elements.toolTitle.textContent = toolText(activeTool, 1);
     elements.toolDescription.textContent = toolText(activeTool, 2);
-    elements.dropTitle.textContent = activeTool === "merge" ? t("dropMany") : t("dropOne");
-    elements.dropzone.setAttribute("aria-label", t("chooseOrDrop"));
+    elements.dropTitle.textContent = activeTool === "wordpdf" ? t("dropWord") : activeTool === "merge" ? t("dropMany") : t("dropOne");
+    elements.dropzone.setAttribute("aria-label", t(activeTool === "wordpdf" ? "chooseWord" : "chooseOrDrop"));
     $("privacy-info").setAttribute("aria-label", t("privacyInfo"));
     $("dialog-close").setAttribute("aria-label", t("close"));
 
+    const extraValues = Object.fromEntries(['word-mode', 'word-page-size', 'pdf-password'].map((id) => [id, $(id)?.value]));
     const oldRange = $("page-ranges")?.value;
     const oldQuality = $("quality-slider")?.value;
     const oldResolution = $("resolution-slider")?.value;
     const oldOcrLanguage = $("ocr-language")?.value;
     renderOptions();
+    for (const [id, value] of Object.entries(extraValues)) if ($(id) && value !== undefined) $(id).value = value;
     if ($("page-ranges") && oldRange !== undefined) {
       $("page-ranges").value = oldRange;
       try { selectedPages = new Set(parseRanges(oldRange, pageCount)); rangeError = ""; }
@@ -205,6 +217,11 @@
 
   function renderOptions() {
     elements.options.replaceChildren();
+    if (DocumentTools.icons[activeTool]) {
+      elements.options.append(DocumentTools.renderOptions(activeTool, t));
+      elements.options.hidden = false;
+      return;
+    }
     const holder = document.createElement("div");
     if (activeTool === "extract" || activeTool === "delete") {
       holder.innerHTML = `<label class="field-label" for="page-ranges"><span>${activeTool === "extract" ? t("rangesKeep") : t("rangesDelete")}</span><small>${t("rangeExample")}</small></label><input class="range-input" id="page-ranges" type="text" inputmode="text" autocomplete="off" placeholder="${t("rangePlaceholder")}" aria-describedby="range-hint" /><div class="field-hint" id="range-hint">${t("rangeHint")}</div><div class="range-error" id="range-error" hidden></div>`;
@@ -239,7 +256,7 @@
     files.forEach((entry, index) => {
       const row = document.createElement("div");
       row.className = "file-row";
-      const badge = document.createElement("div"); badge.className = "file-badge"; badge.textContent = "PDF";
+      const badge = document.createElement("div"); badge.className = "file-badge"; badge.textContent = activeTool === "wordpdf" ? "DOCX" : "PDF";
       const details = document.createElement("div"); details.className = "file-details";
       const name = document.createElement("strong"); name.textContent = entry.file.name;
       const size = document.createElement("span"); size.textContent = formatBytes(entry.file.size);
@@ -267,6 +284,7 @@
   }
 
   function moveFile(index, direction) {
+    if (busy) return;
     const next = index + direction;
     if (next < 0 || next >= files.length) return;
     [files[index], files[next]] = [files[next], files[index]];
@@ -274,6 +292,8 @@
   }
 
   function removeFile(index) {
+    if (busy) return;
+    previewToken++;
     files.splice(index, 1);
     selectedPages = new Set(); pageCount = 0;
     elements.preview.hidden = true;
@@ -283,10 +303,11 @@
   }
 
   async function acceptFiles(inputFiles) {
+    if (busy) return;
     const incoming = Array.from(inputFiles || []);
     if (!incoming.length) return;
-    const valid = incoming.filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
-    if (valid.length !== incoming.length) showToast(t("wrongType"));
+    const valid = incoming.filter((file) => activeTool === "wordpdf" ? /\.docx$/i.test(file.name) : file.type === "application/pdf" || /\.pdf$/i.test(file.name));
+    if (valid.length !== incoming.length) showToast(t(activeTool === "wordpdf" ? "wordTypeError" : "wrongType"));
     const sizeOk = valid.filter((file) => {
       if (file.size > 100 * 1024 * 1024) { showToast(t("tooLarge", file.name)); return false; }
       return true;
@@ -434,6 +455,11 @@
     elements.process.disabled = value || !files.length;
     elements.processLabel.textContent = value ? t("progressDone") : toolText(activeTool, 3);
     elements.fileInput.disabled = value;
+    elements.nav.forEach((button) => { button.disabled = value; });
+    elements.fileList.querySelectorAll('button').forEach((button) => { button.disabled = value; });
+    elements.options.querySelectorAll('input, select').forEach((input) => { input.disabled = value; });
+    document.querySelectorAll('[data-language]').forEach((button) => { button.disabled = value; });
+    if (!value) renderFileList();
     elements.dropzone.setAttribute("aria-disabled", String(value));
   }
 
@@ -479,6 +505,14 @@
       else if (activeTool === "compress") await compressPdf();
       else if (activeTool === "epub") await convertToEpub();
       else if (activeTool === "ocr") await recognizeText();
+      else if (DocumentTools.icons[activeTool]) {
+        const result = await DocumentTools.run(activeTool, {
+          file: files[0].file, t, progress,
+          options: { mode: $('word-mode')?.value, pageSize: $('word-page-size')?.value, password: $('pdf-password')?.value || '' },
+        });
+        if ($('pdf-password')) $('pdf-password').value = '';
+        showResult(result.blob, result.filename, t(result.unlocked ? 'unlockedDone' : 'conversionDone', formatBytes(result.blob.size)) + (result.warning ? ` · ${result.warning}` : ''));
+      }
     } catch (error) {
       console.error(error);
       elements.progressWrap.hidden = true;

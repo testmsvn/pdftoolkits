@@ -14,6 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+    <script src="./document-tools.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
@@ -31,6 +32,9 @@
           <button class="nav-item" data-tool="delete"><span class="nav-icon icon-pink"></span><span data-nav-label="delete">Xóa trang</span></button>
           <button class="nav-item" data-tool="epub"><span class="nav-icon icon-purple"></span><span data-nav-label="epub">PDF sang EPUB</span></button>
           <button class="nav-item" data-tool="ocr"><span class="nav-icon icon-leaf"></span><span data-nav-label="ocr">Nhận dạng chữ</span></button>
+          <button class="nav-item" data-tool="pdfword"><span class="nav-icon icon-blue"></span><span data-nav-label="pdfword">PDF sang Word</span></button>
+          <button class="nav-item" data-tool="wordpdf"><span class="nav-icon icon-red"></span><span data-nav-label="wordpdf">Word sang PDF</span></button>
+          <button class="nav-item" data-tool="unlock"><span class="nav-icon icon-violet"></span><span data-nav-label="unlock">Mở khóa PDF</span></button>
         </nav>
         <div class="sidebar-bottom">
           <div class="privacy-mini"><span class="privacy-shield">◈</span><div><strong data-i18n="privacyShort">Riêng tư theo thiết kế</strong><span data-i18n="privacyTiny">Tệp không rời khỏi thiết bị</span></div></div>
