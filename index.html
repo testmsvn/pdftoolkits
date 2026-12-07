@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8fa" />
+    <meta name="description" content="Bộ công cụ PDF miễn phí, xử lý trực tiếp trên trình duyệt. Không tải tài liệu lên máy chủ." />
+    <title>PDFToolKit — Bộ công cụ PDF</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a href="#top" class="brand" aria-label="PDFToolKit">
+          <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4.75h10.5L25 11.2v15.05a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-20.5a1 1 0 0 1 1-1Z"/><path d="M18 5v6.5h6.5"/><path d="M10.5 17.5h2.6a1.8 1.8 0 0 1 0 3.6h-2.6v-3.6Zm0 3.6v3.2m5-6.8v6.8h1.7a3.4 3.4 0 0 0 0-6.8h-1.7Zm6.2 6.8v-6.8h4.4m-4.4 3.2h3.5"/></svg></span>
+          <span class="brand-name">PDFToolKit<span class="brand-period">.</span></span>
+        </a>
+        <div class="sidebar-label" data-i18n="sidebar">CÔNG CỤ</div>
+        <nav class="tool-nav" aria-label="Công cụ PDF">
+          <button class="nav-item active" data-tool="extract"><span class="nav-icon icon-green"></span><span data-nav-label="extract">Tách trang</span></button>
+          <button class="nav-item" data-tool="merge"><span class="nav-icon icon-violet"></span><span data-nav-label="merge">Ghép PDF</span></button>
+          <button class="nav-item" data-tool="compress"><span class="nav-icon icon-red"></span><span data-nav-label="compress">Nén PDF</span></button>
+          <button class="nav-item" data-tool="delete"><span class="nav-icon icon-pink"></span><span data-nav-label="delete">Xóa trang</span></button>
+          <button class="nav-item" data-tool="epub"><span class="nav-icon icon-purple"></span><span data-nav-label="epub">PDF sang EPUB</span></button>
+          <button class="nav-item" data-tool="ocr"><span class="nav-icon icon-leaf"></span><span data-nav-label="ocr">Nhận dạng chữ</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="privacy-mini"><span class="privacy-shield">◈</span><div><strong data-i18n="privacyShort">Riêng tư theo thiết kế</strong><span data-i18n="privacyTiny">Tệp không rời khỏi thiết bị</span></div></div>
+          <div class="side-foot" data-i18n="sideFoot">Được làm để tài liệu dễ thở hơn.</div>
+        </div>
+      </aside>
+
+      <main class="main" id="top">
+        <header class="topbar">
+          <div class="topbar-spacer"></div>
+          <div class="topbar-right"><span class="local-pill"><i></i><span data-i18n="localProcessing">Xử lý cục bộ</span></span><div class="language-toggle" role="group" aria-label="Language"><button type="button" data-language="vi" class="selected" aria-pressed="true">VI</button><button type="button" data-language="en" aria-pressed="false">EN</button></div><button class="help-button" id="privacy-info" aria-label="Thông tin về quyền riêng tư">?</button></div>
+        </header>
+
+        <section class="workspace" aria-live="polite">
+          <div class="workspace-head">
+            <div class="tool-heading"><span class="tool-number icon-green" id="tool-number"></span><div><h2 id="tool-title">Tách trang PDF</h2><p id="tool-description">Chọn những trang muốn giữ lại trong một tệp mới.</p></div></div>
+            <div class="step-chip"><span class="step-dot"></span><span data-i18n="twoSteps">2 bước đơn giản</span></div>
+          </div>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả file PDF">
+            <input id="file-input" type="file" accept="application/pdf,.pdf" hidden />
+            <div class="upload-art"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="5" width="31" height="40" rx="5"/><path d="M18 17h11M18 23h11M18 29h7"/><path class="upload-arrow" d="M37 35v13m-5-5 5 5 5-5"/><path d="M13 49h21"/></svg><span class="art-spark spark-one">✦</span><span class="art-spark spark-two">✳</span></div>
+            <div class="drop-copy"><strong id="drop-title">Thả file PDF vào đây</strong><span><span data-i18n="dropOr">hoặc</span> <button type="button" class="browse-button" id="browse-button" data-i18n="chooseDevice">chọn từ thiết bị</button></span></div>
+            <div class="drop-meta"><span class="pdf-chip">PDF</span> <span data-i18n="fileLimit">Tối đa 100 MB mỗi tệp</span></div>
+          </div>
+
+          <div class="file-list" id="file-list" hidden></div>
+          <div class="options" id="options" hidden></div>
+          <div class="preview-section" id="preview-section" hidden>
+            <div class="preview-top"><div><h3 id="preview-title">Chọn trang</h3><p id="preview-help">Nhấp vào trang để chọn hoặc bỏ chọn.</p></div><div class="selection-count" id="selection-count"></div></div>
+            <div class="page-grid" id="page-grid"></div>
+          </div>
+
+          <div class="progress-wrap" id="progress-wrap" hidden><div class="progress-label"><span id="progress-message">Đang xử lý…</span><span id="progress-percent">0%</span></div><div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div></div>
+          <div class="result" id="result" hidden></div>
+
+          <div class="workspace-footer" id="workspace-footer"><div class="file-note"><span class="lock-icon">♢</span><span data-i18n="filePrivacy">Chỉ bạn có quyền truy cập tệp của mình.</span></div><button class="primary-button" id="process-button" disabled><span id="process-label">Chọn file để bắt đầu</span><span class="button-arrow">→</span></button></div>
+        </section>
+
+        <footer class="page-footer"><span><span data-i18n="footerCare">Được tạo với sự quan tâm dành cho tài liệu của bạn</span> <span class="heart">♥</span></span><span data-i18n="footerFree">Miễn phí · Không cần tài khoản</span></footer>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <dialog id="privacy-dialog"><div class="dialog-inner"><button class="dialog-close" id="dialog-close" aria-label="Đóng">×</button><div class="dialog-icon">◈</div><h2 data-i18n="privacyTitle">Tệp của bạn ở lại với bạn.</h2><p data-i18n="privacyBody1">PDF được mở và xử lý ngay trong trình duyệt trên thiết bị này. Chúng tôi không tải lên hay lưu trữ tài liệu của bạn.</p><p data-i18n="privacyBody2">Các thư viện cần thiết được tải từ CDN để ứng dụng hoạt động. Sau khi tải trang, nội dung PDF chỉ được xử lý cục bộ.</p><button class="primary-button dialog-ok" id="dialog-ok"><span data-i18n="understood">Đã hiểu</span><span class="button-arrow">→</span></button></div></dialog>
+  </body>
+</html>
