@@ -15,7 +15,7 @@
 
   const copy = {
     vi: {
-      sidebar: "CÔNG CỤ", localProcessing: "Xử lý trên thiết bị", privacyShort: "Riêng tư theo thiết kế", privacyTiny: "Tệp không rời khỏi thiết bị", sideFoot: "Được làm để tài liệu dễ thở hơn.",
+      menuOpen: "Mở danh sách công cụ", menuClose: "Đóng danh sách công cụ", sidebar: "CÔNG CỤ", localProcessing: "Xử lý trên thiết bị", privacyShort: "Riêng tư theo thiết kế", privacyTiny: "Tệp không rời khỏi thiết bị", sideFoot: "Được làm để tài liệu dễ thở hơn.",
       twoSteps: "2 bước đơn giản", fileLimit: "Tối đa 100 MB mỗi tệp", dropMany: "Thả các file PDF vào đây", dropOne: "Thả file PDF vào đây", chooseDevice: "chọn từ thiết bị", dropOr: "hoặc", filePrivacy: "Chỉ bạn có quyền truy cập tệp của mình.", footerCare: "Được tạo với sự quan tâm dành cho tài liệu của bạn", footerFree: "Miễn phí · Không cần tài khoản",
       rangesKeep: "Trang muốn giữ lại", rangesDelete: "Trang muốn xóa", rangeExample: "Ví dụ: 1, 3-5, 8", rangePlaceholder: "Nhập số trang hoặc khoảng trang", rangeHint: "Dùng dấu phẩy để chọn nhiều trang. Số trang bắt đầu từ 1.", rangeBlank: "Nhập ít nhất một số trang.", rangeInvalid: (token) => `Khoảng trang “${token}” không hợp lệ.`, rangeOrder: "Số trang phải lớn hơn 0 và khoảng trang phải theo thứ tự tăng dần.", rangeTotal: (total) => `Tài liệu chỉ có ${total || "?"} trang.`,
       quality: "Độ rõ của hình ảnh", qualityHelp: "Giảm để file nhẹ hơn", resolution: "Độ phân giải", resolutionHelp: "Độ nét của trang sau khi nén", resolutionSharp: "Tăng để giữ chi tiết", compressNote: "Lưu ý:", compressNoteBody: "để giảm dung lượng, mỗi trang sẽ được lưu thành ảnh. Văn bản trong PDF nén sẽ không còn chọn hoặc sao chép được.", epubNoteTitle: "EPUB có thể đổi cỡ chữ.", epubNoteBody: "Các trang PDF sẽ được chuyển thành văn bản liên tục. Bố cục và hình minh họa gốc có thể thay đổi.", documentPdf: "Tài liệu PDF", canvasCompressError: "Không thể nén ảnh trang PDF.",
@@ -36,7 +36,7 @@
       }
     },
     en: {
-      sidebar: "TOOLS", localProcessing: "Processed on your device", privacyShort: "Private by design", privacyTiny: "Files stay on your device", sideFoot: "Made to make documents feel lighter.",
+      menuOpen: "Open tools menu", menuClose: "Close tools menu", sidebar: "TOOLS", localProcessing: "Processed on your device", privacyShort: "Private by design", privacyTiny: "Files stay on your device", sideFoot: "Made to make documents feel lighter.",
       twoSteps: "Just 2 simple steps", fileLimit: "Up to 100 MB per file", dropMany: "Drop PDF files here", dropOne: "Drop a PDF here", chooseDevice: "choose from device", dropOr: "or", filePrivacy: "Only you can access your files.", footerCare: "Made with care for your documents", footerFree: "Free · No account needed",
       rangesKeep: "Pages to keep", rangesDelete: "Pages to delete", rangeExample: "Example: 1, 3-5, 8", rangePlaceholder: "Enter page numbers or ranges", rangeHint: "Use commas to select multiple pages. Page numbering starts at 1.", rangeBlank: "Enter at least one page number.", rangeInvalid: (token) => `The page range “${token}” is invalid.`, rangeOrder: "Page numbers must be greater than 0 and ranges must be in ascending order.", rangeTotal: (total) => `This document has only ${total || "?"} pages.`,
       quality: "Image quality", qualityHelp: "Lower it to make the file smaller", resolution: "Resolution", resolutionHelp: "Page sharpness after compression", resolutionSharp: "Raise it to preserve detail", compressNote: "Note:", compressNoteBody: "to reduce file size, each page is saved as an image. Text in the compressed PDF can no longer be selected or copied.", epubNoteTitle: "EPUB text can be resized.", epubNoteBody: "PDF pages are converted into flowing text. The original layout and illustrations may change.", documentPdf: "PDF document", canvasCompressError: "Could not compress the page image.",
@@ -104,7 +104,11 @@
     selectedPages = new Set();
     pageCount = 0;
     rangeError = "";
-    elements.nav.forEach((button) => button.classList.toggle("active", button.dataset.tool === tool));
+    elements.nav.forEach((button) => {
+      button.classList.toggle('active', button.dataset.tool === tool);
+      if (button.dataset.tool === tool) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
     elements.toolNumber.innerHTML = iconSvg(tool);
     elements.toolNumber.className = `tool-number ${toolColorClass(tool)}`;
     elements.toolTitle.textContent = toolText(tool, 1);
@@ -134,6 +138,7 @@
 
   function applyLanguage() {
     document.documentElement.lang = language;
+    updateMobileMenu($("mobile-menu-toggle").getAttribute("aria-expanded") === "true");
     document.title = `PDFToolKit — ${language === "vi" ? "Bộ công cụ PDF" : "PDF tools"}`;
     document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
     document.querySelectorAll("[data-nav-label]").forEach((node) => { node.textContent = toolText(node.dataset.navLabel, 0); });
@@ -669,9 +674,34 @@
     showResult(blob, `${baseName(source)}${t("ocrSuffix")}`, t("ocrDone", pdf.numPages));
   }
 
+  function updateMobileMenu(open, restoreFocus = false) {
+    const button = $('mobile-menu-toggle');
+    document.querySelector('.sidebar').classList.toggle('menu-open', open);
+    if (open) $('tool-navigation').scrollTop = 0;
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', t(open ? 'menuClose' : 'menuOpen'));
+    if (restoreFocus) button.focus();
+  }
+  $('mobile-menu-toggle').addEventListener('click', () => {
+    updateMobileMenu($('mobile-menu-toggle').getAttribute('aria-expanded') !== 'true');
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && $('mobile-menu-toggle').getAttribute('aria-expanded') === 'true') updateMobileMenu(false, true);
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.sidebar')) updateMobileMenu(false);
+  });
+  window.matchMedia('(max-width: 1000px)').addEventListener('change', () => updateMobileMenu(false));
+
   elements.nav.forEach((button) => {
     button.querySelector(".nav-icon").innerHTML = iconSvg(button.dataset.tool);
-    button.addEventListener("click", () => setTool(button.dataset.tool));
+    button.addEventListener('click', () => {
+      if (busy) return;
+      const wasOpen = $('mobile-menu-toggle').getAttribute('aria-expanded') === 'true';
+      setTool(button.dataset.tool);
+      updateMobileMenu(false);
+      if (wasOpen) elements.toolTitle.focus({ preventScroll: true });
+    });
   });
   document.querySelectorAll("[data-language]").forEach((button) => button.addEventListener("click", () => {
     if (language === button.dataset.language) return;
